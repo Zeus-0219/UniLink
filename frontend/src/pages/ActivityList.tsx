@@ -17,7 +17,12 @@ import {
 } from 'antd'
 import type { TableColumnsType } from 'antd'
 import { Link } from 'react-router-dom'
-import { CalendarOutlined, EnvironmentOutlined, TeamOutlined } from '@ant-design/icons'
+import {
+  CalendarOutlined,
+  EnvironmentOutlined,
+  TeamOutlined,
+  ThunderboltOutlined,
+} from '@ant-design/icons'
 import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
 import { activityStatusLabel, fmt, get, participationModeLabel, post, put } from '../api'
@@ -39,6 +44,10 @@ interface ActivityForm {
   teamMaxSize?: number
 }
 
+interface ActivityDescriptionResp {
+  description: string
+}
+
 const ACTIVITY_TYPES = ['竞赛', '实践', '讲座', '其他']
 
 export default function ActivityList() {
@@ -51,6 +60,7 @@ export default function ActivityList() {
   const [status, setStatus] = useState<string | undefined>()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Activity | null>(null)
+  const [generatingDescription, setGeneratingDescription] = useState(false)
   const [form] = Form.useForm<ActivityForm>()
 
   const isOrganizer = user?.role === 'ORGANIZER' || user?.role === 'ADMIN'
@@ -138,6 +148,36 @@ export default function ActivityList() {
       loadPublic()
     } catch (e) {
       message.error((e as Error).message)
+    }
+  }
+
+  const generateDescription = async () => {
+    const values = form.getFieldsValue()
+    if (!values.title?.trim() || !values.type) {
+      message.warning('请先填写活动名称和活动类型')
+      return
+    }
+
+    setGeneratingDescription(true)
+    try {
+      const result = await post<ActivityDescriptionResp>('/ai/activity-description', {
+        title: values.title,
+        type: values.type,
+        location: values.location,
+        startTime: values.startTime?.format('YYYY-MM-DDTHH:mm:ss'),
+        endTime: values.endTime?.format('YYYY-MM-DDTHH:mm:ss'),
+        participationMode: values.participationMode,
+        maxParticipants: values.maxParticipants,
+        teamMinSize: values.teamMinSize,
+        teamMaxSize: values.teamMaxSize,
+        description: values.description,
+      })
+      form.setFieldValue('description', result.description)
+      message.success('简介已生成，可编辑后再保存')
+    } catch (e) {
+      message.error((e as Error).message)
+    } finally {
+      setGeneratingDescription(false)
     }
   }
 
@@ -348,7 +388,23 @@ export default function ActivityList() {
               <Input style={{ width: 300 }} placeholder="活动地点" />
             </Form.Item>
           </Space>
-          <Form.Item name="description" label="活动简介">
+          <Form.Item
+            name="description"
+            label={
+              <div className="activity-description-label">
+                <span>活动简介</span>
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<ThunderboltOutlined />}
+                  loading={generatingDescription}
+                  onClick={generateDescription}
+                >
+                  AI 生成 / 润色
+                </Button>
+              </div>
+            }
+          >
             <Input.TextArea rows={3} placeholder="活动介绍" />
           </Form.Item>
           <Space size={12}>

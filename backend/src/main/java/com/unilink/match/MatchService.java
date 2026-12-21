@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
  *
  * 规则匹配：依据团队招募条件（技能 / 目标角色 / 兴趣 / 可参与时间）
  * 与学生个人档案逐项比对，输出匹配分数、等级与可解释的推荐原因。
- * 该匹配完全由后端规则计算，不依赖任何 AI 服务（AI 仅用于自然语言需求解析）。
+ * 该匹配完全由后端规则计算，不依赖 AI；AI 仅辅助生成活动简介文案。
  */
 @Service
 @RequiredArgsConstructor

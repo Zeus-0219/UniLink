@@ -31,16 +31,6 @@ interface RecruitmentForm {
   note?: string
 }
 
-interface AiParseResp {
-  enabled: boolean
-  skills?: string[]
-  role?: string | null
-  interests?: string | null
-  times?: string | null
-  headcount?: number | null
-  message: string
-}
-
 export default function TeamDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -50,8 +40,6 @@ export default function TeamDetail() {
   const [applications, setApplications] = useState<JoinApplication[]>([])
   const [candidates, setCandidates] = useState<MatchCandidate[] | null>(null)
   const [recModalOpen, setRecModalOpen] = useState(false)
-  const [aiText, setAiText] = useState('')
-  const [aiParsing, setAiParsing] = useState(false)
   const [loadingMatch, setLoadingMatch] = useState(false)
   const [form] = Form.useForm<RecruitmentForm>()
 
@@ -131,32 +119,6 @@ export default function TeamDetail() {
       load()
     } catch (e) {
       message.error((e as Error).message)
-    }
-  }
-
-  /** AI 解析自然语言招募需求（可选能力，不可用时降级为提示） */
-  const doAiParse = async () => {
-    if (!aiText.trim()) {
-      message.warning('请先输入自然语言招募需求')
-      return
-    }
-    setAiParsing(true)
-    try {
-      const resp = await post<AiParseResp>('/ai/parse', { text: aiText })
-      message.info(resp.message)
-      if (resp.enabled) {
-        form.setFieldsValue({
-          requiredSkills: resp.skills?.join(',') ?? undefined,
-          requiredRole: resp.role ?? undefined,
-          requiredInterests: resp.interests ?? undefined,
-          requiredTimes: resp.times ?? undefined,
-          headcount: resp.headcount ?? 1,
-        })
-      }
-    } catch (e) {
-      message.error((e as Error).message)
-    } finally {
-      setAiParsing(false)
     }
   }
 
@@ -424,19 +386,6 @@ export default function TeamDetail() {
         width={620}
         destroyOnClose
       >
-        <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>
-          先用一句自然语言描述需求试试 AI 解析（可选，AI 不可用时请直接填写下方表单）
-        </Typography.Paragraph>
-        <Space.Compact style={{ width: '100%', marginBottom: 16 }}>
-          <Input
-            placeholder="如：需要一名熟悉 React 的前端开发人员，最好周末有时间"
-            value={aiText}
-            onChange={(e) => setAiText(e.target.value)}
-          />
-          <Button loading={aiParsing} onClick={doAiParse}>
-            AI 解析
-          </Button>
-        </Space.Compact>
         <Form form={form} layout="vertical" onFinish={submitRecruitment} initialValues={{ headcount: 1 }}>
           <Space size={12}>
             <Form.Item name="requiredSkills" label="技能要求（逗号分隔）" style={{ width: 320 }}>

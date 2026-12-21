@@ -3,9 +3,10 @@ package com.unilink.ai;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.unilink.common.ApiResponse;
-import lombok.RequiredArgsConstructor;
+import com.unilink.common.BusinessException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,18 +18,11 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
-/**
- * 可选的 AI 需求解析：把自然语言招募需求转换为结构化条件。
- *
- * 说明（与需求书 3.5 一致）：
- * - 大模型仅用于需求解析，候选人筛选 / 人数限制 / 权限校验仍由后端规则逻辑完成；
- * - app.ai.enabled=false 或调用失败时自动降级，前端仍可直接填写结构化条件走规则匹配。
- */
 @Slf4j
 @RestController
 @RequestMapping("/api/ai")
-@RequiredArgsConstructor
 public class AiController {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -45,61 +39,90 @@ public class AiController {
     @Value("${app.ai.model:gpt-4o-mini}")
     private String model;
 
-    public record ParseRequest(String text) {
+    public record ActivityDescriptionRequest(
+            String title,
+            String type,
+            String location,
+            String startTime,
+            String endTime,
+            String participationMode,
+            Integer maxParticipants,
+            Integer teamMinSize,
+            Integer teamMaxSize,
+            String description) {
     }
 
-    public record ParseResult(boolean enabled,
-                               List<String> skills,
-                               String role,
-                               String interests,
-                               String times,
-                               Integer headcount,
-                               String message) {
+    public record ActivityDescriptionResult(String description) {
     }
 
-    @PostMapping("/parse")
-    public ApiResponse<ParseResult> parse(@RequestBody ParseRequest req) {
-        if (req.text() == null || req.text().isBlank()) {
-            return ApiResponse.ok(fallback("请输入需要解析的招募需求描述"));
+    @PostMapping("/activity-description")
+    @PreAuthorize("hasAnyRole('ORGANIZER','ADMIN')")
+    public ApiResponse<ActivityDescriptionResult> generateActivityDescription(
+            @RequestBody ActivityDescriptionRequest request) {
+        if (request == null || isBlank(request.title()) || isBlank(request.type())) {
+            throw new BusinessException("请先填写活动名称和活动类型");
         }
-        if (!aiEnabled || apiKey == null || apiKey.isBlank()) {
-            return ApiResponse.ok(fallback("AI 服务未启用，已降级为规则匹配：请在表单中直接填写结构化招募条件"));
+        if (!aiEnabled || isBlank(apiKey)) {
+            throw new BusinessException("AI 服务未配置，请设置 AI_API_KEY 后重启后端");
         }
+
         try {
-            String content = callLlm(req.text());
-            String json = extractJson(content);
-            JsonNode node = objectMapper.readTree(json);
-            return ApiResponse.ok(new ParseResult(
-                    true,
-                    toList(node.path("skills")),
-                    text(node, "role"),
-                    text(node, "interests"),
-                    text(node, "times"),
-                    node.hasNonNull("headcount") ? node.get("headcount").asInt() : null,
-                    "AI 解析成功，已填充结构化条件，可修改后提交"));
+            String description = callLlm(buildPrompt(request)).trim();
+            if (description.isBlank()) {
+                throw new IllegalStateException("AI 服务返回了空内容");
+            }
+            return ApiResponse.ok(new ActivityDescriptionResult(description));
         } catch (Exception e) {
-            log.warn("AI 解析失败，降级为规则匹配：{}", e.getMessage());
-            return ApiResponse.ok(fallback("AI 解析暂不可用，已降级为规则匹配：请直接填写结构化招募条件"));
+            log.warn("活动简介生成失败：{}", e.getMessage());
+            throw new BusinessException("AI 生成暂不可用，请检查服务配置后重试");
         }
     }
 
-    /** 调用 OpenAI 兼容接口 */
-    private String callLlm(String text) throws Exception {
-        String systemPrompt = """
-                你是校园团队招募助手。请把用户的自然语言招募需求解析为 JSON：
-                {"skills": ["技能1","技能2"], "role": "目标角色", "interests": "兴趣1,兴趣2", "times": "时间1,时间2", "headcount": 1}
-                没有的字段返回空值。只输出 JSON，不要任何解释。
-                """;
-        String body = objectMapper.writeValueAsString(java.util.Map.of(
+    private String buildPrompt(ActivityDescriptionRequest request) {
+        StringBuilder details = new StringBuilder()
+                .append("活动名称：").append(request.title()).append('\n')
+                .append("活动类型：").append(request.type()).append('\n');
+        append(details, "地点", request.location());
+        append(details, "开始时间", request.startTime());
+        append(details, "结束时间", request.endTime());
+        append(details, "参与方式", participationModeLabel(request.participationMode()));
+        append(details, "人数上限", request.maxParticipants());
+        append(details, "团队人数要求", request.teamMinSize() == null && request.teamMaxSize() == null
+                ? null : (request.teamMinSize() == null ? "未填写" : request.teamMinSize())
+                + " ~ " + (request.teamMaxSize() == null ? "未填写" : request.teamMaxSize()));
+
+        String task = isBlank(request.description())
+                ? "请为这个校园活动撰写一段简洁、吸引人的中文活动简介。"
+                : "请润色下面的活动简介，让表达更清晰、吸引人，同时保留原意。\n现有简介：" + request.description();
+
+        return """
+                你是校园活动文案助手。请根据活动信息撰写或润色活动简介。
+                只输出简介正文，不要标题、解释或 Markdown。
+                不要编造活动信息；未提供的地点、时间、奖项、嘉宾等内容不要自行补充。
+                简介控制在 80 至 180 个中文字符。
+
+                %s
+                %s
+                """.formatted(details, task);
+    }
+
+    private void append(StringBuilder details, String label, Object value) {
+        if (value != null && !value.toString().isBlank()) {
+            details.append(label).append('：').append(value).append('\n');
+        }
+    }
+
+    private String callLlm(String prompt) throws Exception {
+        String body = objectMapper.writeValueAsString(Map.of(
                 "model", model,
-                "temperature", 0,
+                "temperature", 0.7,
                 "messages", List.of(
-                        java.util.Map.of("role", "system", "content", systemPrompt),
-                        java.util.Map.of("role", "user", "content", text))));
+                        Map.of("role", "system", "content", "你负责撰写准确、简洁的校园活动中文文案。"),
+                        Map.of("role", "user", "content", prompt))));
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(apiUrl))
-                .timeout(Duration.ofSeconds(20))
+                .timeout(Duration.ofSeconds(30))
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + apiKey)
                 .POST(HttpRequest.BodyPublishers.ofString(body))
@@ -110,45 +133,24 @@ public class AiController {
                 .build()
                 .send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() / 100 != 2) {
-            throw new IllegalStateException("AI 服务返回 " + response.statusCode());
+            throw new IllegalStateException("AI 服务返回 HTTP " + response.statusCode());
         }
-        return objectMapper.readTree(response.body())
-                .path("choices").path(0).path("message").path("content").asText();
+        JsonNode content = objectMapper.readTree(response.body())
+                .path("choices").path(0).path("message").path("content");
+        return content.asText();
     }
 
-    /** 从模型输出中提取 JSON（兼容 ```json ... ``` 围栏） */
-    private String extractJson(String content) {
-        String s = content.trim();
-        if (s.startsWith("```")) {
-            int start = s.indexOf('{');
-            int end = s.lastIndexOf('}');
-            if (start >= 0 && end > start) {
-                return s.substring(start, end + 1);
-            }
-        }
-        return s;
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
-    private List<String> toList(JsonNode node) {
-        if (!node.isArray()) {
-            return List.of();
-        }
-        List<String> list = new java.util.ArrayList<>();
-        node.forEach(n -> {
-            if (!n.isNull() && !n.asText().isBlank()) {
-                list.add(n.asText());
-            }
-        });
-        return list;
-    }
-
-    private String text(JsonNode node, String field) {
-        JsonNode v = node.get(field);
-        if (v == null || v.isNull()) return null;
-        return v.asText();
-    }
-
-    private ParseResult fallback(String message) {
-        return new ParseResult(false, List.of(), null, null, null, null, message);
+    private String participationModeLabel(String mode) {
+        if (mode == null) return null;
+        return switch (mode) {
+            case "INDIVIDUAL" -> "个人参与";
+            case "TEAM" -> "团队参与";
+            case "EITHER" -> "个人或团队均可参与";
+            default -> mode;
+        };
     }
 }

@@ -339,6 +339,21 @@ body {
   font-weight: 800;
 }
 
+.activity-description-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.app-content[data-route="activities"] .activity-description-label .ant-btn-link {
+  color: #b85f3e;
+}
+
+.app-content[data-route="activities"] .activity-description-label .ant-btn-link:hover {
+  color: #c95d35;
+}
+
 .app-content[data-route="activities"] .ant-btn-primary {
   border-color: #e66f43;
   background: #e66f43;

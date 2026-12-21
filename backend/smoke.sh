@@ -75,9 +75,11 @@ APP_ID=$(curl -s "$BASE/teams/$TEAM1_ID/applications" -H "Authorization: Bearer 
 R=$(curl -s -X POST $BASE/applications/$APP_ID/review -H "Authorization: Bearer $T_STU1" -H 'Content-Type: application/json' -d '{"action":"approve"}')
 echo "$R" | grep -q "APPROVED" && ok "AC06 负责人通过申请（成员入队）" || bad "申请审批失败：$R"
 
-echo "===== AI 解析降级（可选能力） ====="
-R=$(curl -s -X POST $BASE/ai/parse -H "Authorization: Bearer $T_STU1" -H 'Content-Type: application/json' -d '{"text":"需要熟悉React的前端"}')
-echo "$R" | grep -q "enabled" && ok "AI 不可用时自动降级为规则匹配提示" || bad "AI 接口异常：$R"
+echo "===== AI 活动简介生成权限 ====="
+CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST $BASE/ai/activity-description \
+  -H "Authorization: Bearer $T_STU1" -H 'Content-Type: application/json' \
+  -d '{"title":"校园活动","type":"实践"}')
+[ "$CODE" = "403" ] && ok "学生不能调用组织者的 AI 简介生成接口" || bad "AI 接口权限校验异常：HTTP $CODE"
 
 echo ""
 echo "======================================"

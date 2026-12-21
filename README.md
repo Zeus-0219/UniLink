@@ -61,7 +61,7 @@ npm run dev
 
 后端启动后，运行 `backend/smoke.sh`（Git Bash），覆盖需求书验收标准的核心链路：
 注册/登录、重复账号拦截、活动搜索、报名与重复报名拦截、组织者审核、权限控制、
-二维码签到与重复签到拦截、团队申请审批、智能匹配、AI 降级。
+二维码签到与重复签到拦截、团队申请审批、智能匹配、AI 接口权限控制。
 
 ## 四、目录结构
 
@@ -79,7 +79,7 @@ UniLink/
 │       ├── recruitment/      # 招募需求
 │       ├── joinapp/          # 加入团队申请
 │       ├── match/            # 智能成员匹配（规则引擎）
-│       ├── ai/               # 可选 AI 需求解析（可降级）
+│       ├── ai/               # 可选 AI 活动简介生成
 │       ├── checkin/          # 二维码签到与统计
 │       ├── admin/             # 后台管理
 │       ├── seed/             # 测试数据初始化
@@ -94,17 +94,26 @@ UniLink/
 
 ## 五、AI 能力（可选）
 
-需求书 3.5 的可选 AI 需求解析已实现为可配置能力：`app.ai.enabled=false`（默认关闭）时
-接口自动降级并提示填写结构化条件；开启方式（OpenAI 兼容接口）：
+活动创建 / 编辑表单支持可选 AI 简介生成与润色。AI 只根据活动信息生成文案，
+内容会回填到可编辑的简介框中，不会自动保存；候选人筛选和权限校验仍由后端规则处理。
+默认使用 DeepSeek OpenAI 兼容接口：
 
 ```yaml
 app:
   ai:
     enabled: true
-    api-url: https://api.openai.com/v1/chat/completions   # 可换成任意兼容服务
-    api-key: <你的 Key>                                     # 或环境变量 AI_API_KEY
-    model: gpt-4o-mini
+    api-url: https://api.deepseek.com/chat/completions
+    api-key: ${AI_API_KEY:}
+    model: deepseek-chat
 ```
 
-AI 仅用于把自然语言招募需求解析为结构化条件；候选人筛选、人数限制、权限校验全部由后端
-规则逻辑完成，AI 不可用时系统完整可用（需求书 5.4）。
+在 PowerShell 启动后端前设置密钥，并在同一个窗口运行服务：
+
+```powershell
+$env:AI_API_KEY = "你的 DeepSeek API Key"
+cd backend
+mvn spring-boot:run
+```
+
+不要将 API Key 写入配置文件或提交到代码仓库。未配置密钥时，AI 简介生成不可用，
+但可以继续手动填写活动简介，其他功能不受影响。
