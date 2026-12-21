@@ -15,7 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 活动报名：个人 / 团队报名，重复报名与名额校验，组织者审核
@@ -184,6 +186,19 @@ public class RegistrationService {
         Activity activity = activityService.getById(activityId);
         activityService.checkOwner(activity, organizerId);
         return regRepo.findByActivityIdOrderByCreatedAtDesc(activityId);
+    }
+
+    /** 组织者查看某活动的报名状态统计 */
+    public Map<String, Object> stats(Long activityId, Long organizerId) {
+        Activity activity = activityService.getById(activityId);
+        activityService.checkOwner(activity, organizerId);
+        List<ActivityRegistration> registrations = regRepo.findByActivityIdOrderByCreatedAtDesc(activityId);
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("total", registrations.size());
+        stats.put("approved", registrations.stream().filter(r -> r.getStatus() == RegStatus.APPROVED).count());
+        stats.put("waitlist", registrations.stream().filter(r -> r.getStatus() == RegStatus.WAITLIST).count());
+        stats.put("pending", registrations.stream().filter(r -> r.getStatus() == RegStatus.PENDING).count());
+        return stats;
     }
 
     public ActivityRegistration getById(Long id) {

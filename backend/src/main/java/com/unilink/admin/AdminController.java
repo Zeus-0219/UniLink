@@ -8,7 +8,6 @@ import com.unilink.common.BusinessException;
 import com.unilink.common.SecurityUtil;
 import com.unilink.recruitment.RecruitmentRepository;
 import com.unilink.team.TeamRepository;
-import com.unilink.checkin.CheckinRecordRepository;
 import com.unilink.registration.ActivityRegistrationRepository;
 import com.unilink.user.*;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +34,6 @@ public class AdminController {
     private final ActivityRepository activityRepository;
     private final TeamRepository teamRepository;
     private final RecruitmentRepository recruitmentRepository;
-    private final CheckinRecordRepository checkinRecordRepository;
     private final ActivityRegistrationRepository registrationRepository;
 
     public record StatusRequest(String status) {
@@ -100,7 +98,6 @@ public class AdminController {
         stats.put("activityCount", activityRepository.count());
         stats.put("teamCount", teamRepository.count());
         stats.put("registrationCount", registrationRepository.count());
-        stats.put("checkinCount", checkinRecordRepository.count());
         return ApiResponse.ok(stats);
     }
 }

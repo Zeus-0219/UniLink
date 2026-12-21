@@ -26,9 +26,7 @@ export default function Login() {
       const resp = await post<LoginResp>('/auth/login', { username, password })
       login(resp.token, resp.user)
       message.success(`欢迎回来，${resp.user.nickname || resp.user.username}`)
-      // 扫码签到场景：登录后跳回签到页
-      const pending = localStorage.getItem('pendingCheckinToken')
-      navigate(pending ? '/checkin' : '/')
+      navigate('/')
     } catch (e) {
       message.error((e as Error).message)
     } finally {

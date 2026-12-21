@@ -25,9 +25,6 @@ app:
     # 生产环境请通过环境变量覆盖
     secret: unilink-demo-secret-key-please-change-in-production-2026
     expire-hours: 72
-  qr:
-    # 签到二维码内容 = 前端签到页地址 + token，扫码后由前端页面调用后端校验
-    base-url: http://localhost:5173/checkin?token=
   ai:
     # DeepSeek 活动简介生成；AI 不可用时可继续手动填写简介
     enabled: true

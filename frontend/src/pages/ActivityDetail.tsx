@@ -4,7 +4,6 @@ import {
   Card,
   Col,
   Descriptions,
-  Modal,
   Radio,
   Row,
   Select,
@@ -27,19 +26,11 @@ import {
 import type { Activity, Registration, Team } from '../api'
 import { useAuth } from '../auth'
 
-interface CheckinTokenResp {
-  token: string
-  url: string
-  qrImage?: string
-}
-
 interface StatsResp {
   total: number
   approved: number
   waitlist: number
   pending: number
-  checkins: number
-  participationRate: number
 }
 
 export default function ActivityDetail() {
@@ -52,7 +43,6 @@ export default function ActivityDetail() {
   const [teamId, setTeamId] = useState<number | undefined>()
   const [regs, setRegs] = useState<Registration[]>([])
   const [stats, setStats] = useState<StatsResp | null>(null)
-  const [qr, setQr] = useState<CheckinTokenResp | null>(null)
 
   const load = useCallback(async () => {
     if (!id) return
@@ -137,14 +127,6 @@ export default function ActivityDetail() {
       await post(`/activities/${id}/cancel`)
       message.success('活动已取消')
       load()
-    } catch (e) {
-      message.error((e as Error).message)
-    }
-  }
-
-  const genQr = async () => {
-    try {
-      setQr(await post<CheckinTokenResp>(`/activities/${id}/checkin-token`))
     } catch (e) {
       message.error((e as Error).message)
     }
@@ -309,30 +291,21 @@ export default function ActivityDetail() {
                 取消活动
               </Button>
             )}
-            {activity.status === 'PUBLISHED' && (
-              <Button onClick={genQr}>生成签到二维码</Button>
-            )}
           </Space>
 
           {stats && (
             <Row gutter={16} style={{ marginBottom: 16 }}>
-              <Col span={4}>
+              <Col span={6}>
                 <Statistic title="报名总数" value={stats.total} />
               </Col>
-              <Col span={4}>
+              <Col span={6}>
                 <Statistic title="已通过" value={stats.approved} />
               </Col>
-              <Col span={4}>
+              <Col span={6}>
                 <Statistic title="待审核" value={stats.pending} />
               </Col>
-              <Col span={4}>
+              <Col span={6}>
                 <Statistic title="候补中" value={stats.waitlist} />
-              </Col>
-              <Col span={4}>
-                <Statistic title="签到人数" value={stats.checkins} />
-              </Col>
-              <Col span={4}>
-                <Statistic title="参与率" value={stats.participationRate} suffix="%" />
               </Col>
             </Row>
           )}
@@ -347,23 +320,6 @@ export default function ActivityDetail() {
         </Card>
       )}
 
-      <Modal
-        title="活动签到二维码"
-        open={!!qr}
-        onCancel={() => setQr(null)}
-        footer={null}
-        centered
-      >
-        {qr && (
-          <div style={{ textAlign: 'center' }}>
-            <img src={qr.qrImage} alt="签到二维码" style={{ width: 280 }} />
-            <p style={{ wordBreak: 'break-all', color: '#666', fontSize: 12 }}>{qr.url}</p>
-            <p style={{ color: '#999' }}>
-              学生扫码后进入签到页，服务端将验证活动状态与报名资格，并拦截重复签到
-            </p>
-          </div>
-        )}
-      </Modal>
     </div>
   )
 }

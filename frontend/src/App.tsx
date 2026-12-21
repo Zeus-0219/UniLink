@@ -11,7 +11,6 @@ import TeamCreate from './pages/TeamCreate'
 import TeamDetail from './pages/TeamDetail'
 import MyApplications from './pages/MyApplications'
 import Profile from './pages/Profile'
-import Checkin from './pages/Checkin'
 import Admin from './pages/Admin'
 
 /** 登录保护：未登录跳转登录页 */
@@ -28,8 +27,6 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          {/* 签到页独立于布局（扫码直达） */}
-          <Route path="/checkin" element={<Checkin />} />
           <Route element={<RequireAuth />}>
             <Route element={<Layout />}>
               <Route path="/" element={<Navigate to="/activities" replace />} />

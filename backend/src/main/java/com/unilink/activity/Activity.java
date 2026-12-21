@@ -70,9 +70,5 @@ public class Activity {
     @JoinColumn(name = "organizer_id", nullable = false)
     private User organizer;
 
-    /** 签到凭证 token（组织者生成，学生扫码后由服务端校验） */
-    @Column(length = 64)
-    private String checkinToken;
-
     private LocalDateTime createdAt;
 }

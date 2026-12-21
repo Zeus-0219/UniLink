@@ -165,13 +165,6 @@ export interface MatchCandidate {
   reasons: string[]
 }
 
-export interface CheckinRecord {
-  id: number
-  activity: Activity
-  user: User
-  checkinAt: string
-}
-
 // ==================== 展示工具 ====================
 
 export const fmt = (dt?: string | null): string => (dt ? dayjs(dt).format('YYYY-MM-DD HH:mm') : '—')

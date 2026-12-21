@@ -16,7 +16,6 @@ import {
 import type { TableColumnsType } from 'antd'
 import {
   CalendarOutlined,
-  CheckCircleOutlined,
   FileDoneOutlined,
   TeamOutlined,
   UserOutlined,
@@ -32,7 +31,6 @@ interface PlatformStats {
   activityCount: number
   teamCount: number
   registrationCount: number
-  checkinCount: number
 }
 
 export default function Admin() {
@@ -168,7 +166,6 @@ export default function Admin() {
     { label: '活动总数', value: stats?.activityCount ?? 0, hint: '平台活动', icon: <CalendarOutlined />, color: '#ed8a4c' },
     { label: '团队总数', value: stats?.teamCount ?? 0, hint: '已创建团队', icon: <TeamOutlined />, color: '#31a589' },
     { label: '报名总数', value: stats?.registrationCount ?? 0, hint: '累计活动报名', icon: <FileDoneOutlined />, color: '#e15d87' },
-    { label: '签到总数', value: stats?.checkinCount ?? 0, hint: '累计活动签到', icon: <CheckCircleOutlined />, color: '#39a985' },
   ]
 
   const activityTypes = Array.from(new Set(activities.map((activity) => activity.type)))

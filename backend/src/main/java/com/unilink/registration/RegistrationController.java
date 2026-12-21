@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 报名接口
@@ -48,6 +49,12 @@ public class RegistrationController {
     @GetMapping("/api/activities/{activityId}/registrations")
     public ApiResponse<List<ActivityRegistration>> listForActivity(@PathVariable Long activityId) {
         return ApiResponse.ok(registrationService.listForActivity(activityId, SecurityUtil.currentUserId()));
+    }
+
+    /** 组织者查看活动报名统计 */
+    @GetMapping("/api/activities/{activityId}/stats")
+    public ApiResponse<Map<String, Object>> stats(@PathVariable Long activityId) {
+        return ApiResponse.ok(registrationService.stats(activityId, SecurityUtil.currentUserId()));
     }
 
     /** 组织者审核报名 */

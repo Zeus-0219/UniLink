@@ -132,13 +132,6 @@ public class ActivityService {
         return activityRepository.save(activity);
     }
 
-    /** 按签到凭证查找活动（无则返回 null） */
-    public Activity findByCheckinToken(String token) {
-        return activityRepository
-                .findOne((root, query, cb) -> cb.equal(root.get("checkinToken"), token))
-                .orElse(null);
-    }
-
     /** 校验当前用户是否为该活动的组织者 */
     public void checkOwner(Activity activity, Long userId) {
         if (!activity.getOrganizer().getId().equals(userId)) {
