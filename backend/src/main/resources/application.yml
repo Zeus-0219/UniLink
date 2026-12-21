@@ -1,0 +1,40 @@
+server:
+  port: 8080
+
+spring:
+  # 默认使用 H2 文件数据库（零配置、开箱即用，数据保存在 ./data/unilink.mv.db）
+  # 切换 MySQL：使用 --spring.profiles.active=mysql，并修改 application-mysql.yml 中的连接信息
+  datasource:
+    url: jdbc:h2:file:./data/unilink;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: false
+
+app:
+  jwt:
+    # 生产环境请通过环境变量覆盖
+    secret: unilink-demo-secret-key-please-change-in-production-2026
+    expire-hours: 72
+  qr:
+    # 签到二维码内容 = 前端签到页地址 + token，扫码后由前端页面调用后端校验
+    base-url: http://localhost:5173/checkin?token=
+  ai:
+    # 可选的 AI 需求解析（自然语言 -> 结构化招募条件）。false 时接口自动降级为规则匹配提示
+    enabled: false
+    api-url: https://api.openai.com/v1/chat/completions
+    api-key: ${AI_API_KEY:}
+    model: gpt-4o-mini
+
+logging:
+  level:
+    com.unilink: info

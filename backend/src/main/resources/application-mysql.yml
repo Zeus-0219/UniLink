@@ -1,0 +1,11 @@
+# MySQL 配置示例：启动时加 --spring.profiles.active=mysql
+# 需先创建数据库：CREATE DATABASE unilink DEFAULT CHARACTER SET utf8mb4;
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/unilink?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true
+    username: root
+    password: "123456"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
