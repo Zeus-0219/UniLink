@@ -19,7 +19,7 @@
 │  个人档案 / 后台管理         │        │      │                            │
 │                            │        │  Repository（Spring Data JPA）    │
 └────────────────────────────┘        │      │                            │
-                                       │  H2（默认，零配置）/ MySQL（可选） │
+                                       │  MySQL                           │
                                        └──────────────────────────────────┘
 ```
 
@@ -120,7 +120,7 @@ users ──1:N── user_skill          （技能档案，匹配数据基础�
 | --- | --- | --- | --- |
 | 前端 | React + TypeScript + Ant Design | 一致 | Vite 构建，react-router v6 |
 | 后端 | Java + Spring Boot | 一致（Java 17 + Spring Boot 3.2） | RESTful + Spring Security + JPA |
-| 数据库 | MySQL | H2（默认）+ MySQL（`--spring.profiles.active=mysql`） | H2 以 MySQL 兼容模式运行，便于零配置演示，建表语句一致 |
+| 数据库 | MySQL | MySQL 8+ | 通过 Spring Data JPA 持久化，连接信息支持环境变量覆盖 |
 | AI | 大模型 API | OpenAI 兼容接口（可配置） | 默认关闭，降级路径完整 |
 | 辅助 | Git / Postman | smoke.sh 脚本化冒烟测试 | 可重复执行 |
 

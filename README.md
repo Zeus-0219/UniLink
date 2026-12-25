@@ -1,7 +1,7 @@
 # UniLink — 基于智能匹配的大学生校园活动与团队协作平台
 
 > 依据《UniLink_软件需求规格说明书_V1.0》开发的 MVP 实现。
-> 技术栈：**React 18 + TypeScript + Ant Design（前端） / Java 17 + Spring Boot 3（后端） / H2 / MySQL（数据库）**
+> 技术栈：**React 18 + TypeScript + Ant Design（前端） / Java 17 + Spring Boot 3（后端） / MySQL（数据库）**
 
 ## 一、快速启动
 
@@ -12,8 +12,13 @@
 | JDK | 17+ | 运行后端 |
 | Maven | 3.8+ | 构建后端（或使用已打好的 jar） |
 | Node.js | 18+ | 运行前端 |
+| MySQL | 8.0+ | 后端数据库（需提前启动服务） |
 
-### 1. 启动后端（默认 H2 数据库，零配置）
+### 1. 启动后端（MySQL 数据库）
+
+默认连接 `localhost:3306`，数据库名 `unilink`（不存在时自动创建），用户名 `root`、密码 `123456`。
+连接信息可通过环境变量 `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` 覆盖，或直接修改
+`backend/src/main/resources/application.yml`。
 
 ```bash
 cd backend
@@ -23,8 +28,7 @@ mvn spring-boot:run
 ```
 
 - 后端地址：http://localhost:8080
-- H2 控制台：http://localhost:8080/h2-console（JDBC URL: `jdbc:h2:file:./data/unilink;MODE=MySQL`，用户名 `sa`，密码空）
-- **首次启动自动初始化模拟测试数据**（昵称带「测试·」前缀，明确标注为测试数据，不代表真实校园统计）
+- **首次启动自动建表并初始化模拟测试数据**（昵称带「测试·」前缀，明确标注为测试数据，不代表真实校园统计）
 
 ### 2. 启动前端
 
@@ -51,11 +55,19 @@ npm run dev
 3. 用 `stu2` 登录 → 活动广场 → 报名「Python 数据分析训练营」→ 用 `org1` 在活动详情审核通过 → `stu2` 查看报名状态；
 4. 用 `admin` 登录 → 后台管理查看平台统计。
 
-## 二、切换 MySQL
+## 二、MySQL 配置说明
 
-1. 创建数据库：`CREATE DATABASE unilink DEFAULT CHARACTER SET utf8mb4;`
-2. 修改 `backend/src/main/resources/application-mysql.yml` 中的连接信息；
-3. 以 MySQL profile 启动：`java -jar target/unilink-backend-1.0.0.jar --spring.profiles.active=mysql`
+1. 启动 MySQL 服务（默认连接 `localhost:3306`）；
+2. 默认用户名 `root`、密码 `123456`，数据库 `unilink` 会按需自动创建；如需修改，编辑
+   `backend/src/main/resources/application.yml`，或使用环境变量覆盖：
+
+```powershell
+$env:DB_USERNAME = "root"
+$env:DB_PASSWORD = "你的密码"
+$env:DB_URL = "jdbc:mysql://localhost:3306/unilink?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true"
+```
+
+3. 如希望手动建库，可执行：`CREATE DATABASE unilink DEFAULT CHARACTER SET utf8mb4;`
 
 ## 三、后端冒烟测试
 

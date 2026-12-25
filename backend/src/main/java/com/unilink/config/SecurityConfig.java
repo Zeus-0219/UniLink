@@ -45,11 +45,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         // 未登录用户仅可浏览公开活动（只开放 GET）
                         .requestMatchers(HttpMethod.GET, "/api/activities", "/api/activities/*").permitAll()
-                        // H2 控制台（开发调试用）
-                        .requestMatchers("/h2-console/**").permitAll()
                         // 其余全部需要登录
                         .anyRequest().authenticated())
-                .headers(h -> h.frameOptions(fo -> fo.sameOrigin()))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
